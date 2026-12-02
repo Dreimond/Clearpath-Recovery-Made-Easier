@@ -1,0 +1,146 @@
+<resources>
+    <string name="app_name">ClearPath</string>
+    <string name="app_tagline">A.A. &amp; N.A. Meetings &amp; Recovery Support</string>
+
+    <!-- Navigation -->
+    <string name="nav_meetings">Meetings</string>
+    <string name="nav_resources">Resources</string>
+    <string name="nav_guide">Guide</string>
+    <string name="nav_saved">Saved</string>
+    <string name="nav_donate">Donate</string>
+
+    <!-- Actions & Common -->
+    <string name="action_urgent_help">24/7 Help</string>
+    <string name="action_get_help_now">Get Help Now</string>
+    <string name="action_refresh">Refresh meetings</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_close">Close</string>
+    <string name="action_clear_filters">Clear filters</string>
+    <string name="action_call">Call</string>
+    <string name="action_text">Text</string>
+    <string name="action_visit_website">Website</string>
+    <string name="action_read_online">Read</string>
+    <string name="action_join_online">Join Online</string>
+    <string name="action_dial_in">Dial In</string>
+    <string name="action_directions">Directions</string>
+    <string name="action_add_calendar">Calendar</string>
+    <string name="action_share">Share</string>
+    <string name="action_save">Save</string>
+    <string name="action_saved">Saved</string>
+    <string name="action_near_me">Near Me</string>
+    <string name="action_use_location">Use My Location</string>
+    <string name="action_browse_meetings">Browse Meetings</string>
+    <string name="view_mode_list">List</string>
+    <string name="view_mode_map">Map</string>
+    <string name="filter_wheelchair">Wheelchair Accessible</string>
+    <string name="filter_time_of_day">Time of Day</string>
+    <string name="filter_meeting_type">Meeting Type</string>
+
+    <!-- Meetings Screen -->
+    <string name="meetings_search_placeholder">Search meeting, city, or neighborhood</string>
+    <string name="meetings_feed_selector_title">Choose Meeting Directory</string>
+    <string name="meetings_feed_selector_subtitle">Connect directly to official public A.A. Intergroup (TSML) and Narcotics Anonymous (BMLT) meeting directories or enter a custom JSON URL.</string>
+    <string name="meetings_custom_feed_label">Custom TSML or BMLT JSON URL</string>
+    <string name="meetings_custom_feed_hint">https://your-intergroup.org/meetings.json</string>
+    <string name="meetings_custom_feed_apply">Load Feed</string>
+    <string name="meetings_empty_title">No matching meetings found</string>
+    <string name="meetings_empty_body">Try clearing some filters, picking another day, or switching to 24/7 Online A.A. or Virtual N.A.</string>
+    <string name="meetings_error_title">Unable to reach this meeting feed</string>
+    <string name="meetings_error_body">Check your connection and retry, switch to another regional directory, or open the official A.A. or N.A. finder on the web.</string>
+    <string name="meetings_open_aa_org">AA.org Finder</string>
+    <string name="meetings_open_na_org">NA.org Finder</string>
+    <string name="meetings_open_oiaa">Online A.A.</string>
+
+    <!-- Resources Screen -->
+    <string name="resources_hero_title">Support is always within reach</string>
+    <string name="resources_hero_subtitle">Free, confidential 24/7 crisis hotlines, A.A. &amp; N.A. literature, and evidence-based recovery guides.</string>
+    <string name="resources_get_help_subtitle">Immediate 24/7 crisis &amp; addiction hotlines — free, confidential call or text</string>
+    <string name="resources_immediate_section">Immediate 24/7 Support</string>
+    <string name="resources_literature_section">A.A. Literature Library</string>
+    <string name="resources_na_literature_section">N.A. Literature &amp; Pamphlets</string>
+    <string name="resources_articles_section">Addiction Recovery Support Articles</string>
+    <string name="resources_directory_section">Trusted Recovery Organizations</string>
+    <string name="resources_safety_title">Medical Safety: Withdrawal &amp; Overdose</string>
+    <string name="resources_safety_body">Stopping heavy alcohol or sedative use suddenly can cause life-threatening withdrawal (seizures, confusion, rapid heartbeat). For suspected opioid overdose or severe symptoms, administer naloxone if available and call 911 immediately.</string>
+
+    <!-- Guide Screen -->
+    <string name="guide_hero_title">Welcome to your first meeting</string>
+    <string name="guide_hero_subtitle">Everything you need to know before walking through the door or joining online.</string>
+    <string name="guide_breathing_title">Pause &amp; Ground Yourself</string>
+    <string name="guide_breathing_subtitle">Feeling anxious before a meeting or riding out an urge? Follow a calm 4-4-6 breath.</string>
+    <string name="guide_faq_section">What to Expect</string>
+    <string name="guide_codes_section">Meeting Type Glossary</string>
+    <string name="guide_steps_section">The Twelve Steps &amp; Serenity Prayer</string>
+
+    <!-- Saved Screen -->
+    <string name="saved_privacy_note">Stored privately on your device only. No account or sign-in required.</string>
+    <string name="saved_empty_title">No saved meetings yet</string>
+    <string name="saved_empty_body">Bookmark meetings you plan to attend so their schedule, address, and video links are always ready—even offline.</string>
+
+    <!-- Crisis Sheet -->
+    <string name="crisis_sheet_title">Free, Confidential 24/7 Help</string>
+    <string name="crisis_sheet_subtitle">You can speak or text with a trained counselor right now. Every call opens your phone dialer so you remain in control.</string>
+    <string name="cd_urgent_help">Open 24/7 crisis and addiction helplines</string>
+    <string name="cd_bookmark_add">Save meeting</string>
+    <string name="cd_bookmark_remove">Remove saved meeting</string>
+    <string name="cd_clear_search">Clear search query</string>
+    <string name="cd_feed_selector">Change meeting directory feed</string>
+    <string name="cd_zoom_in">Zoom in map</string>
+    <string name="cd_zoom_out">Zoom out map</string>
+    <string name="cd_recenter_map">Center map on my location</string>
+    <string name="cd_hero_recovery">Calm misty lake with stepping stones at dawn</string>
+    <string name="cd_hero_guide">Sunlit welcoming community meeting room with wooden chairs</string>
+    <string name="cd_empty_saved">Open linen notebook with ribbon bookmark and eucalyptus sprig</string>
+
+    <!-- Donate Screen -->
+    <string name="donate_hero_title">Support ClearPath</string>
+    <string name="donate_hero_subtitle">ClearPath is ad-free, private, and built to make finding A.A. &amp; N.A. meetings or recovery help effortless. Voluntary contributions help fund ongoing development and updates.</string>
+    <string name="donate_tiers_title">Choose a Contribution</string>
+    <string name="donate_tiers_subtitle">One-time voluntary tip processed securely through Google Play Billing. Every feature remains completely unlocked regardless of whether you donate.</string>
+    <string name="donate_cta_google_play">Donate via Google Play</string>
+    <string name="donate_thank_you_section">Say Thank You</string>
+    <string name="donate_thank_you_subtitle">Leave a kind note for the developer or share ClearPath with someone who could use a helping hand.</string>
+    <string name="donate_note_placeholder">Write a short thank-you note or feature suggestion...</string>
+    <string name="donate_send_note">Send Thank-You Note</string>
+    <string name="donate_share_app">Share ClearPath</string>
+    <string name="donate_what_it_funds_title">What Your Support Sustains</string>
+    <string name="donate_disclaimer_title">Independent App &amp; Seventh Tradition</string>
+    <string name="donate_disclaimer_body">ClearPath is an independent tool and is not affiliated with or endorsed by Alcoholics Anonymous World Services, Inc. or Narcotics Anonymous World Services, Inc. Voluntary tips here support app development only. Fellowship members may contribute directly through aa.org or na.org.</string>
+    <string name="donate_aa_contribute_cta">AA.org Contributions</string>
+    <string name="donate_na_contribute_cta">NA.org Contributions</string>
+
+    <!-- My Recovery & Settings -->
+    <string name="nav_recovery">My Recovery</string>
+    <string name="nav_recovery_short">Recovery</string>
+    <string name="nav_settings">Settings &amp; Support</string>
+    <string name="cd_open_settings">Open Settings and Support</string>
+    <string name="cd_navigate_back">Navigate back</string>
+    <string name="filter_starting_soon">Starting Soon</string>
+    <string name="action_filters">Filters</string>
+    <string name="action_locate">Locate</string>
+    <string name="action_reset">Reset</string>
+    <string name="filters_sheet_title">Filter Meetings</string>
+    <string name="recovery_privacy_pill">Private • Stored on this device only • No login</string>
+    <string name="recovery_set_date_title">Track your days, privately</string>
+    <string name="recovery_set_date_body">Optionally set your sobriety start date to see days sober, milestone medallions, and daily check-ins. Everything stays strictly on your phone.</string>
+    <string name="recovery_set_date_cta">Set Sobriety Date</string>
+    <string name="recovery_edit_date">Edit Date</string>
+    <string name="recovery_pledge_cta">Just for Today — Check In</string>
+    <string name="recovery_pledged_done">Checked in for today</string>
+    <string name="recovery_contacts_title">Sponsor &amp; Support Network</string>
+    <string name="recovery_contacts_subtitle">Save trusted numbers for 1-tap call or text—also shown at the top of 24/7 Help.</string>
+    <string name="recovery_add_contact">Add Contact</string>
+    <string name="recovery_checkins_title">Daily Gratitude &amp; Reflection</string>
+    <string name="recovery_checkins_subtitle">A private space to note how you feel today, gratitude, or triggers to watch.</string>
+    <string name="recovery_save_checkin">Save Private Entry</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_privacy_title">Privacy &amp; On-Device Data</string>
+    <string name="settings_privacy_body">ClearPath never requires an account or login. Your sobriety date, trusted contacts, daily reflections, and saved meetings are stored strictly on this device.</string>
+    <string name="settings_clear_data_cta">Clear Personal Recovery Data</string>
+    <string name="settings_clear_dialog_title">Clear personal recovery data?</string>
+    <string name="settings_clear_dialog_body">This permanently removes your sobriety date, sponsor/support contacts, and daily reflections from this device. Your saved meetings remain untouched.</string>
+    <string name="settings_about_title">About &amp; Legal</string>
+    <string name="settings_privacy_policy_cta">Privacy Policy</string>
+    <string name="settings_medical_disclaimer_cta">Medical &amp; Fellowship Notice</string>
+    <string name="settings_contact_dev_cta">Contact Developer</string>
+</resources>
