@@ -2,6 +2,8 @@ package com.example.data.remote
 
 import com.example.data.model.AttendanceMode
 import com.example.data.model.Meeting
+import com.example.data.model.MeetingFeedSource
+import com.example.data.model.WorldRegion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -53,6 +55,165 @@ class MeetingFeedService(
                 Result.failure(e)
             }
         }
+
+    /**
+     * Fetches the complete live catalog of all participating Narcotics Anonymous Zones, Regions,
+     * Areas, and Metro service bodies from the worldwide BMLT Aggregator (1,200+ directories).
+     */
+    suspend fun fetchBmltServiceBodies(): Result<List<MeetingFeedSource>> =
+        withContext(Dispatchers.IO) {
+            try {
+                val request = Request.Builder()
+                    .url(BMLT_WORLDWIDE_SERVICE_BODIES_URL)
+                    .header("Accept", "application/json")
+                    .header("User-Agent", "ClearPath-Android/1.0 (AA-NA-MeetingClient)")
+                    .build()
+
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        return@withContext Result.failure(
+                            IOException("BMLT directory index returned HTTP ${response.code}")
+                        )
+                    }
+                    val body = response.body?.string()
+                    if (body.isNullOrBlank()) {
+                        return@withContext Result.failure(
+                            IOException("BMLT directory index returned an empty response")
+                        )
+                    }
+                    val parsed = parseBmltServiceBodiesJson(body)
+                    if (parsed.isEmpty()) {
+                        return@withContext Result.failure(
+                            IOException("No N.A. service bodies were found in BMLT index")
+                        )
+                    }
+                    Result.success(parsed)
+                }
+            } catch (e: Exception) {
+                Result.failure(e)
+            }
+        }
+
+    internal fun parseBmltServiceBodiesJson(rawJson: String): List<MeetingFeedSource> {
+        val trimmed = rawJson.trim()
+        if (!trimmed.startsWith("[")) return emptyList()
+        val array = JSONArray(trimmed)
+        if (array.length() == 0) return emptyList()
+
+        data class RawBody(
+            val id: String,
+            val name: String,
+            val type: String,
+            val parentId: String,
+            val description: String
+        )
+
+        val rawList = ArrayList<RawBody>(array.length())
+        val nameById = HashMap<String, String>(array.length())
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: continue
+            val id = obj.optString("id", "").trim()
+            val name = cleanText(obj.optString("name", ""))
+            if (id.isBlank() || name.isBlank()) continue
+            val type = obj.optString("type", "").trim().uppercase(Locale.US)
+            val parentId = obj.optString("parent_id", "").trim()
+            val description = cleanText(obj.optString("description", ""))
+            rawList.add(RawBody(id, name, type, parentId, description))
+            nameById[id] = name
+        }
+
+        val seenIds = HashSet<String>(rawList.size)
+        return rawList.mapNotNull { item ->
+            if (!seenIds.add(item.id)) return@mapNotNull null
+            val parentName = if (item.parentId.isNotBlank() && item.parentId != "0") {
+                nameById[item.parentId].orEmpty()
+            } else {
+                ""
+            }
+            val tierLabel = when (item.type) {
+                "ZF" -> "Zone"
+                "RG" -> "Region"
+                "AS" -> "Area"
+                "MA" -> "Metro"
+                "CO" -> "Service Body"
+                "GR" -> "Group"
+                else -> "N.A. Directory"
+            }
+            val regionLabel = buildString {
+                append(tierLabel)
+                if (parentName.isNotBlank() && !parentName.equals(item.name, ignoreCase = true)) {
+                    append(" • ")
+                    append(parentName)
+                } else if (item.description.isNotBlank()) {
+                    append(" • ")
+                    append(item.description.take(48))
+                }
+            }
+            val inferredRegion = inferWorldRegionFromServiceBody(
+                name = item.name,
+                parentName = parentName,
+                description = item.description
+            )
+            MeetingFeedSource.buildNaServiceBodyFeed(
+                serviceBodyId = item.id,
+                name = item.name,
+                regionLabel = regionLabel,
+                worldRegion = inferredRegion,
+                isRegionalScope = item.type == "RG" || item.type == "ZF" || item.type == "AS"
+            )
+        }.sortedWith(
+            compareBy<MeetingFeedSource>(
+                {
+                    when {
+                        it.regionLabel.startsWith("Zone") -> 0
+                        it.regionLabel.startsWith("Region") -> 1
+                        else -> 2
+                    }
+                },
+                { it.name.lowercase(Locale.US) }
+            )
+        )
+    }
+
+    private fun inferWorldRegionFromServiceBody(
+        name: String,
+        parentName: String,
+        description: String
+    ): WorldRegion {
+        val text = "$name $parentName $description".lowercase(Locale.US)
+        return when {
+            listOf("virtual", "online", "worldwide", "global").any { it in text } -> WorldRegion.WORLDWIDE
+            listOf(
+                "europe", "uk", "united kingdom", "britain", "england", "scotland", "wales", "ireland",
+                "france", "germany", "deutschland", "spain", "españa", "italy", "italia", "netherlands",
+                "belgium", "sweden", "norway", "denmark", "finland", "poland", "polska", "portugal",
+                "switzerland", "austria", "greece", "czech", "hungary", "romania", "ukraine", "russia",
+                "iceland", "croatia", "serbia", "lithuania", "latvia", "estonia"
+            ).any { it in text } -> WorldRegion.EUROPE
+            listOf(
+                "brazil", "brasil", "mexico", "méxico", "argentina", "colombia", "chile", "peru", "perú",
+                "ecuador", "uruguay", "paraguay", "bolivia", "venezuela", "costa rica", "panama",
+                "guatemala", "el salvador", "honduras", "nicaragua", "dominican", "puerto rico",
+                "caribbean", "latin", "sudamérica", "centroamérica"
+            ).any { it in text } -> WorldRegion.LATIN_AMERICA
+            listOf(
+                "australia", "new zealand", "aotearoa", "japan", "india", "thailand", "singapore",
+                "philippines", "korea", "malaysia", "indonesia", "vietnam", "china", "hong kong",
+                "taiwan", "asia", "pacific", "nepal", "pakistan", "bangladesh", "sri lanka"
+            ).any { it in text } -> WorldRegion.ASIA_PACIFIC
+            listOf(
+                "africa", "kenya", "nigeria", "egypt", "morocco", "ghana", "uganda", "tanzania",
+                "israel", "iran", "lebanon", "jordan", "dubai", "uae", "qatar", "bahrain", "kuwait",
+                "middle east", "arab", "turkey", "türkiye"
+            ).any { it in text } -> WorldRegion.AFRICA_MIDDLE_EAST
+            else -> WorldRegion.NORTH_AMERICA
+        }
+    }
+
+    companion object {
+        const val BMLT_WORLDWIDE_SERVICE_BODIES_URL =
+            "https://aggregator.bmltenabled.org/main_server/client_interface/json/?switcher=GetServiceBodies"
+    }
 
     internal fun parseMeetingGuideJson(feedId: String, rawJson: String): List<Meeting> {
         val trimmed = rawJson.trim()

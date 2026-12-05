@@ -41,14 +41,19 @@ class MeetingRepository(
         val result = feedService.fetchMeetings(source.id, source.url)
         return result.fold(
             onSuccess = { fetched ->
-                meetingDao.replaceFeedCache(source.id, fetched.map { it.toCachedEntity() })
+                val scopedMeetings = source.filterMeetingsForLocalScope(fetched)
+                meetingDao.replaceFeedCache(source.id, scopedMeetings.map { it.toCachedEntity() })
                 preferencesStore.setLastSyncMillis(System.currentTimeMillis())
-                Result.success(fetched.size)
+                Result.success(scopedMeetings.size)
             },
             onFailure = { error ->
                 Result.failure(error)
             }
         )
+    }
+
+    suspend fun fetchWorldwideNaServiceBodies(): Result<List<MeetingFeedSource>> {
+        return feedService.fetchBmltServiceBodies()
     }
 
     suspend fun hasCachedMeetings(feedId: String): Boolean {

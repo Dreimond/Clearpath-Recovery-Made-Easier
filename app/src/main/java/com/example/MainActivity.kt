@@ -390,7 +390,12 @@ fun ClearPathApp(
             activeFeedId = uiState.activeFeed.id,
             activeFellowship = uiState.activeFellowship,
             currentCustomUrl = uiState.customFeedUrl,
+            worldwideNaServiceBodies = uiState.worldwideNaServiceBodies,
+            isLoadingNaServiceBodies = uiState.isLoadingNaServiceBodies,
+            naServiceBodiesError = uiState.naServiceBodiesError,
             onSelectOfficialFeed = meetingsViewModel::selectOfficialFeed,
+            onSelectDynamicFeed = meetingsViewModel::selectDynamicFeed,
+            onRetryLoadNaServiceBodies = { meetingsViewModel.loadWorldwideNaServiceBodies(forceRefresh = true) },
             onApplyCustomFeed = meetingsViewModel::applyCustomFeedUrl,
             onDismiss = meetingsViewModel::closeFeedSelector
         )

@@ -63,14 +63,19 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.model.Fellowship
 import com.example.data.model.LiteratureItem
 import com.example.data.model.RecoveryArticle
 import com.example.data.model.RecoveryResource
+import com.example.data.model.WorldRegion
+import com.example.data.repository.GlobalRegistriesCatalog
+import com.example.data.repository.GlobalRegistry
 import com.example.data.repository.ResourcesCatalog
 import com.example.ui.util.IntentActions
 
 private enum class ResourceSectionFilter(val label: String) {
     ALL("All"),
+    GLOBAL_REGISTRIES("Global Registries"),
     HOTLINES("24/7 Hotlines"),
     LITERATURE("A.A. Literature"),
     NA_LITERATURE("N.A. Literature"),
@@ -86,6 +91,8 @@ fun ResourcesScreen(
 ) {
     val context = LocalContext.current
     var selectedSection by remember { mutableStateOf(ResourceSectionFilter.ALL) }
+    var registryFellowshipFilter by remember { mutableStateOf<Fellowship?>(null) }
+    var registryRegionFilter by remember { mutableStateOf<WorldRegion?>(null) }
 
     Box(
         contentAlignment = Alignment.TopCenter,
@@ -245,6 +252,107 @@ fun ResourcesScreen(
                             },
                             modifier = Modifier.testTag("resources_filter_${section.name.lowercase()}")
                         )
+                    }
+                }
+            }
+
+            // 0. Global A.A. & N.A. Registries Worldwide
+            if (selectedSection == ResourceSectionFilter.ALL || selectedSection == ResourceSectionFilter.GLOBAL_REGISTRIES) {
+                item(key = "hdr_global_registries") {
+                    SectionHeading(
+                        title = "Global A.A. & N.A. Registries",
+                        subtitle = "Official worldwide, continental, and national A.A. & N.A. meeting registries (${GlobalRegistriesCatalog.allRegistries.size} directories)"
+                    )
+                }
+
+                if (selectedSection == ResourceSectionFilter.GLOBAL_REGISTRIES) {
+                    item(key = "global_registries_filters") {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                FilterChip(
+                                    selected = registryFellowshipFilter == null,
+                                    onClick = { registryFellowshipFilter = null },
+                                    label = { Text("All (${GlobalRegistriesCatalog.allRegistries.size})", maxLines = 1, softWrap = false) }
+                                )
+                                FilterChip(
+                                    selected = registryFellowshipFilter == Fellowship.AA,
+                                    onClick = { registryFellowshipFilter = Fellowship.AA },
+                                    label = { Text("A.A. (${GlobalRegistriesCatalog.aaRegistries.size})", maxLines = 1, softWrap = false) }
+                                )
+                                FilterChip(
+                                    selected = registryFellowshipFilter == Fellowship.NA,
+                                    onClick = { registryFellowshipFilter = Fellowship.NA },
+                                    label = { Text("N.A. (${GlobalRegistriesCatalog.naRegistries.size})", maxLines = 1, softWrap = false) }
+                                )
+                            }
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                            ) {
+                                FilterChip(
+                                    selected = registryRegionFilter == null,
+                                    onClick = { registryRegionFilter = null },
+                                    label = { Text("All Regions", maxLines = 1, softWrap = false) }
+                                )
+                                WorldRegion.entries.forEach { region ->
+                                    FilterChip(
+                                        selected = registryRegionFilter == region,
+                                        onClick = { registryRegionFilter = if (registryRegionFilter == region) null else region },
+                                        label = { Text(region.label, maxLines = 1, softWrap = false) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    val displayedRegistries = GlobalRegistriesCatalog.allRegistries.filter { reg ->
+                        (registryFellowshipFilter == null || reg.fellowship == registryFellowshipFilter) &&
+                            (registryRegionFilter == null || reg.worldRegion == registryRegionFilter)
+                    }
+                    items(
+                        items = displayedRegistries,
+                        key = { "res_reg_${it.id}" }
+                    ) { registry ->
+                        ResourcesGlobalRegistryCard(
+                            registry = registry,
+                            onOpen = { IntentActions.openUrl(context, registry.url) }
+                        )
+                    }
+                } else {
+                    val flagshipRegistries = GlobalRegistriesCatalog.allRegistries.filter {
+                        it.worldRegion == WorldRegion.WORLDWIDE
+                    }
+                    items(
+                        items = flagshipRegistries,
+                        key = { "res_reg_flagship_${it.id}" }
+                    ) { registry ->
+                        ResourcesGlobalRegistryCard(
+                            registry = registry,
+                            onOpen = { IntentActions.openUrl(context, registry.url) }
+                        )
+                    }
+                    item(key = "view_all_global_registries_cta") {
+                        FilledTonalButton(
+                            onClick = { selectedSection = ResourceSectionFilter.GLOBAL_REGISTRIES },
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("view_all_global_registries_button")
+                        ) {
+                            Text(
+                                text = "Browse All ${GlobalRegistriesCatalog.allRegistries.size} National & Global Registries",
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -805,6 +913,100 @@ private fun ResourceCard(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResourcesGlobalRegistryCard(
+    registry: GlobalRegistry,
+    onOpen: () -> Unit
+) {
+    OutlinedCard(
+        onClick = onOpen,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("resources_registry_card_${registry.id}")
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Surface(
+                    color = if (registry.fellowship == Fellowship.NA) {
+                        MaterialTheme.colorScheme.tertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.secondaryContainer
+                    },
+                    contentColor = if (registry.fellowship == Fellowship.NA) {
+                        MaterialTheme.colorScheme.onTertiaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSecondaryContainer
+                    },
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = registry.fellowship.shortLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = registry.worldRegion.label,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = registry.name,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = registry.countryOrArea,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = registry.description,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Open Official Registry",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(15.dp)
+                )
             }
         }
     }

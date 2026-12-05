@@ -94,7 +94,10 @@ data class MeetingsUiState(
     val locationStatusNote: String? = null,
     val selectedMeeting: Meeting? = null,
     val showFeedSelectorSheet: Boolean = false,
-    val showCrisisSheet: Boolean = false
+    val showCrisisSheet: Boolean = false,
+    val worldwideNaServiceBodies: List<MeetingFeedSource> = emptyList(),
+    val isLoadingNaServiceBodies: Boolean = false,
+    val naServiceBodiesError: String? = null
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -117,15 +120,21 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
     private val _showFeedSelectorSheet = MutableStateFlow(false)
     private val _showCrisisSheet = MutableStateFlow(false)
     private val _dynamicNaGpsFeed = MutableStateFlow<MeetingFeedSource?>(null)
+    private val _dynamicSelectedFeed = MutableStateFlow<MeetingFeedSource?>(null)
+    private val _worldwideNaServiceBodies = MutableStateFlow<List<MeetingFeedSource>>(emptyList())
+    private val _isLoadingNaServiceBodies = MutableStateFlow(false)
+    private val _naServiceBodiesError = MutableStateFlow<String?>(null)
 
     private var hasAutoMatchedFeedToLocation = false
 
     private val activeFeedFlow: StateFlow<MeetingFeedSource> = combine(
         repository.selectedFeedId,
         repository.customFeedUrl,
-        _dynamicNaGpsFeed
-    ) { feedId, customUrl, naGpsFeed ->
-        resolveFeedSource(feedId, customUrl, naGpsFeed)
+        _dynamicNaGpsFeed,
+        _dynamicSelectedFeed,
+        _worldwideNaServiceBodies
+    ) { feedId, customUrl, naGpsFeed, dynamicFeed, serviceBodies ->
+        resolveFeedSource(feedId, customUrl, naGpsFeed, dynamicFeed, serviceBodies)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
@@ -171,8 +180,15 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
             }
         ) { loc, locating, locNote, selected, sheets ->
             InteractionSnapshot(loc, locating, locNote, selected, sheets.first, sheets.second)
+        },
+        combine(
+            _worldwideNaServiceBodies,
+            _isLoadingNaServiceBodies,
+            _naServiceBodiesError
+        ) { bodies, loadingBodies, bodiesError ->
+            WorldwideNaSnapshot(bodies, loadingBodies, bodiesError)
         }
-    ) { core, sync, interaction ->
+    ) { core, sync, interaction, naCatalog ->
         val filtered = applyFilters(
             meetings = core.cached,
             filters = core.filters,
@@ -196,7 +212,10 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
             locationStatusNote = interaction.locationStatusNote,
             selectedMeeting = interaction.selectedMeeting,
             showFeedSelectorSheet = interaction.showFeedSheet,
-            showCrisisSheet = interaction.showCrisisSheet
+            showCrisisSheet = interaction.showCrisisSheet,
+            worldwideNaServiceBodies = naCatalog.serviceBodies,
+            isLoadingNaServiceBodies = naCatalog.isLoading,
+            naServiceBodiesError = naCatalog.errorMessage
         )
     }.stateIn(
         scope = viewModelScope,
@@ -285,9 +304,43 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
     fun selectOfficialFeed(feedId: String) {
         viewModelScope.launch {
             _showFeedSelectorSheet.value = false
+            _dynamicSelectedFeed.value = null
             repository.selectFeed(feedId)
-            val source = resolveFeedSource(feedId, uiState.value.customFeedUrl, _dynamicNaGpsFeed.value)
+            val source = resolveFeedSource(
+                feedId = feedId,
+                customUrl = uiState.value.customFeedUrl,
+                naGpsFeed = _dynamicNaGpsFeed.value,
+                dynamicFeed = null,
+                serviceBodies = _worldwideNaServiceBodies.value
+            )
             refreshActiveFeed(source)
+        }
+    }
+
+    fun selectDynamicFeed(source: MeetingFeedSource) {
+        viewModelScope.launch {
+            _showFeedSelectorSheet.value = false
+            _dynamicSelectedFeed.value = source
+            repository.selectFeed(source.id)
+            refreshActiveFeed(source)
+        }
+    }
+
+    fun loadWorldwideNaServiceBodies(forceRefresh: Boolean = false) {
+        if (_isLoadingNaServiceBodies.value) return
+        if (!forceRefresh && _worldwideNaServiceBodies.value.isNotEmpty()) return
+        viewModelScope.launch {
+            _isLoadingNaServiceBodies.value = true
+            _naServiceBodiesError.value = null
+            repository.fetchWorldwideNaServiceBodies()
+                .onSuccess { bodies ->
+                    _worldwideNaServiceBodies.value = bodies
+                }
+                .onFailure { err ->
+                    _naServiceBodiesError.value =
+                        err.message ?: "Unable to sync worldwide N.A. directories."
+                }
+            _isLoadingNaServiceBodies.value = false
         }
     }
 
@@ -453,6 +506,9 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun openFeedSelector() {
         _showFeedSelectorSheet.value = true
+        if (_worldwideNaServiceBodies.value.isEmpty() && !_isLoadingNaServiceBodies.value) {
+            loadWorldwideNaServiceBodies()
+        }
     }
 
     fun closeFeedSelector() {
@@ -470,10 +526,24 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
     private fun resolveFeedSource(
         feedId: String,
         customUrl: String,
-        naGpsFeed: MeetingFeedSource?
+        naGpsFeed: MeetingFeedSource?,
+        dynamicFeed: MeetingFeedSource?,
+        serviceBodies: List<MeetingFeedSource>
     ): MeetingFeedSource {
         if (feedId == MeetingFeedSource.NA_NEARBY_GPS_FEED_ID) {
             return naGpsFeed ?: MeetingFeedSource.NA_FEEDS.first()
+        }
+        if (dynamicFeed != null && dynamicFeed.id == feedId) {
+            return dynamicFeed
+        }
+        if (feedId.startsWith(MeetingFeedSource.NA_BMLT_SERVICE_BODY_PREFIX)) {
+            serviceBodies.firstOrNull { it.id == feedId }?.let { return it }
+            val serviceBodyId = feedId.removePrefix(MeetingFeedSource.NA_BMLT_SERVICE_BODY_PREFIX)
+            return MeetingFeedSource.buildNaServiceBodyFeed(
+                serviceBodyId = serviceBodyId,
+                name = "N.A. Service Body #$serviceBodyId",
+                regionLabel = "BMLT Worldwide N.A. Directory"
+            )
         }
         if (feedId == PreferencesStore.CUSTOM_FEED_ID && customUrl.isNotBlank()) {
             val host = customUrl.removePrefix("https://").removePrefix("http://").substringBefore("/")
@@ -616,5 +686,11 @@ class ClearPathViewModel(application: Application) : AndroidViewModel(applicatio
         val selectedMeeting: Meeting?,
         val showFeedSheet: Boolean,
         val showCrisisSheet: Boolean
+    )
+
+    private data class WorldwideNaSnapshot(
+        val serviceBodies: List<MeetingFeedSource>,
+        val isLoading: Boolean,
+        val errorMessage: String?
     )
 }

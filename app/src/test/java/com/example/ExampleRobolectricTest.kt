@@ -134,9 +134,40 @@ class ExampleRobolectricTest {
 
     @Test
     fun `sobriety milestones, AA and NA catalogs, and support email are configured`() {
-        assertEquals(15, MeetingFeedSource.AA_FEEDS.size)
-        assertEquals(15, MeetingFeedSource.NA_FEEDS.size)
-        assertEquals(30, MeetingFeedSource.OFFICIAL_FEEDS.size)
+        assertEquals(159, MeetingFeedSource.AA_FEEDS.size)
+        assertEquals(142, MeetingFeedSource.NA_FEEDS.size)
+        assertEquals(301, MeetingFeedSource.OFFICIAL_FEEDS.size)
+
+        val uniqueIds = MeetingFeedSource.OFFICIAL_FEEDS.map { it.id }.toSet()
+        assertEquals(MeetingFeedSource.OFFICIAL_FEEDS.size, uniqueIds.size)
+
+        MeetingFeedSource.AA_FEEDS.forEach { feed ->
+            assertEquals(Fellowship.AA, feed.fellowship)
+            assertTrue("AA feed ${feed.id} must not start with na_", !feed.id.startsWith("na_", ignoreCase = true))
+            assertTrue("Feed ${feed.id} must use HTTPS", feed.url.startsWith("https://"))
+            if (feed.id != "oiaa_online") {
+                val lat = feed.centerLat
+                val lng = feed.centerLng
+                assertTrue(
+                    "Regional AA feed ${feed.id} needs valid coordinates",
+                    lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0
+                )
+            }
+        }
+
+        MeetingFeedSource.NA_FEEDS.forEach { feed ->
+            assertEquals(Fellowship.NA, feed.fellowship)
+            assertTrue("NA feed ${feed.id} must start with na_", feed.id.startsWith("na_", ignoreCase = true))
+            assertTrue("Feed ${feed.id} must use HTTPS", feed.url.startsWith("https://"))
+            if (feed.id != "na_virtual") {
+                val lat = feed.centerLat
+                val lng = feed.centerLng
+                assertTrue(
+                    "Regional NA feed ${feed.id} needs valid coordinates",
+                    lat != null && lng != null && lat in -90.0..90.0 && lng in -180.0..180.0
+                )
+            }
+        }
 
         val gpsNaFeed = MeetingFeedSource.buildNaGpsFeed(37.7749, -122.4194)
         assertEquals(Fellowship.NA, gpsNaFeed.fellowship)
@@ -153,5 +184,31 @@ class ExampleRobolectricTest {
         assertEquals("90 Days", earnedAt95.last().title)
         assertEquals("6 Months", SobrietyMilestones.nextForDays(95)?.title)
         assertEquals("3 months, 5 days", SobrietyMilestones.formatDurationBreakdown(95))
+    }
+
+    @Test
+    fun `parse worldwide bmlt service bodies json accurately`() {
+        val sampleJson = """
+            [
+              {"id":"10","name":"Tri-State Region","type":"RG","parent_id":"0","description":"Western PA and WV"},
+              {"id":"42","name":"Central Allegany Mountain Area","type":"AS","parent_id":"10","description":"DuBois and Clearfield PA"},
+              {"id":"99","name":"United Kingdom Region","type":"RG","parent_id":"0","description":"Great Britain NA"}
+            ]
+        """.trimIndent()
+
+        val service = MeetingFeedService()
+        val parsed = service.parseBmltServiceBodiesJson(sampleJson)
+
+        assertEquals(3, parsed.size)
+        parsed.forEach { feed ->
+            assertEquals(Fellowship.NA, feed.fellowship)
+            assertTrue(feed.id.startsWith(MeetingFeedSource.NA_BMLT_SERVICE_BODY_PREFIX))
+            assertTrue(feed.url.contains("switcher=GetSearchResults"))
+            assertTrue(feed.url.contains("recursive=1"))
+        }
+
+        val camna = parsed.first { it.id == "na_bmlt_sb_42" }
+        assertTrue(camna.regionLabel.contains("Area"))
+        assertTrue(camna.regionLabel.contains("Tri-State Region"))
     }
 }
